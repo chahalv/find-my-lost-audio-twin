@@ -46,15 +46,15 @@ details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{dis
 #note{margin:var(--s3) 0 0;font-weight:600}#note:empty{display:none}
 @media(max-width:899px){
   .wrap:not([data-step=start])~footer,[data-step=twin] .scene,[data-step=post] .scene{display:none}
-  #c{height:calc(100vh - 400px);height:calc(100svh - 400px);min-height:248px}
-  [data-step=design] #c{height:calc(100vh - 424px);height:calc(100svh - 424px)}
-  [data-step=done] #c{height:calc(100vh - 424px);height:calc(100svh - 424px)}
+  /* Limits, not a fixed height, so the billboard keeps its shape. */
+  #c{max-height:max(248px,calc(100vh - 400px));max-height:max(248px,calc(100svh - 400px))}
+  [data-step=design] #c,[data-step=done] #c{max-height:max(248px,calc(100vh - 424px));max-height:max(248px,calc(100svh - 424px))}
 }
 @media(min-width:900px){
   footer{max-width:1120px}
   .wrap{display:grid;grid-template:auto 1fr/minmax(0,460px) minmax(0,1fr);gap:0 var(--s6);max-width:1120px;min-height:calc(100vh - 160px);margin:auto;padding:var(--s4) 20px}
   .wrap>*{max-width:none;padding-inline:0}.top{padding-top:var(--s5)}
-  .scene{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:center;text-align:center}#c{margin:0 auto;height:min(700px,calc(100vh - 240px));min-height:320px}.scene p{display:block;max-width:44ch;margin:var(--s3) auto 0}[data-step=start] .scene p{display:none}
+  .scene{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:center;text-align:center}#c{margin:0 auto;max-height:max(320px,min(700px,calc(100vh - 240px)))}.scene p{display:block;max-width:44ch;margin:var(--s3) auto 0}[data-step=start] .scene p{display:none}
   [data-step=start]{grid-template-rows:1fr 1fr}.hello{align-self:end}form{align-self:start;padding-top:var(--s4)}
 }
 </style>

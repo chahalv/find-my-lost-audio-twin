@@ -101,3 +101,16 @@ test('no accessibility problems on any screen', async ({ page, api }) => {
   await page.goto('/privacy.html'); await scan('privacy');
   await page.goto('/404.html'); await scan('not found');
 });
+
+test('billboards keep their shape on every screen size', async ({ page }) => {
+  const squash = s => page.locator(s).evaluate(e => Math.abs(1 - e.clientWidth / e.clientHeight / (e.width / e.height)));
+  for (const [width, height] of [[320, 568], [375, 667], [360, 800], [390, 844], [412, 915], [440, 956], [844, 390], [768, 1024], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/index.html');
+    expect.soft(await squash('#c'), `maker at ${width}x${height}`).toBeLessThan(0.02);
+    await page.goto('/board.html');
+    await page.getByRole('button', { name: /Mocktown/ }).click();
+    await expect(page.locator('#big')).toBeVisible();
+    expect.soft(await squash('#big'), `opened at ${width}x${height}`).toBeLessThan(0.02);
+  }
+});
