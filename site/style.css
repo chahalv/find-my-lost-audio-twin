@@ -1,0 +1,33 @@
+/* Spacing uses only these steps. Lime is for headings and active things; text is off-white; notes are softer. */
+:root{color-scheme:dark;--base:#1c1e1c;--panel:#272b26;--edge:#3d443a;--line:#82906a;--lime:#d3ef6f;--ink:#f0f2ea;--soft:#b7bfae;--red:#ff9c89;
+  --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;--r:12px;--fade:linear-gradient(90deg,#0000,#000 5%,#000 95%,#0000),linear-gradient(#0000,#000 9%,#000 95%,#0000)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;color:var(--ink);background:var(--base);font:400 1.0625rem/1.5 Archivo,system-ui,sans-serif}
+p{margin:0 0 var(--s3);text-wrap:pretty}a{color:inherit;text-underline-offset:4px}
+h1,h2,h3{color:var(--lime);font-weight:850;font-stretch:125%;line-height:1.1;margin:0 0 var(--s2);text-wrap:balance}
+h1{font-size:clamp(1.9rem,8.4vw,3.3rem)}h2{font-size:1.5rem}h3{font-size:1.2rem}
+canvas{display:block;width:100%;height:auto}
+.fade{-webkit-mask:var(--fade);-webkit-mask-composite:source-in;mask:var(--fade);mask-composite:intersect} /* screen only: saved images keep their edges */
+label{display:block;min-width:0;font-weight:600}
+input,select{display:block;width:100%;min-width:0;min-height:48px;margin-top:var(--s1);padding:var(--s2) var(--s3);font:inherit;font-weight:600;color:#fff;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r)}
+::placeholder{color:var(--soft);opacity:1;font-weight:400}
+.err{margin:var(--s1) 0 0;color:var(--red);font-size:.95rem;font-weight:600;line-height:1.3}.err:empty{display:none}
+[aria-invalid=true]{border:2.5px solid var(--red)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}[tabindex="-1"]:focus{outline:none}
+.note{color:var(--soft);font-size:.95rem}
+button,.btn{display:inline-grid;place-items:center;min-height:48px;padding:var(--s2) var(--s4);font:700 1.0625rem Archivo,system-ui,sans-serif;color:#fff;background:transparent;border:2px solid #fff;border-radius:99px;cursor:pointer;text-decoration:none;text-align:center;transition:background-color .15s,transform .1s;touch-action:manipulation}
+.main{min-height:56px;background:#fff;color:var(--base)}
+.text{place-items:center start;min-width:44px;min-height:44px;padding:var(--s2) 0;border:0;border-radius:var(--s2);color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+@media(hover:hover){button:hover,.btn:hover{background:var(--edge)}.main:hover{background:var(--lime)}.text:hover{background:none;color:var(--lime)}}
+button:active,.btn:active{background:#4a5246;transform:scale(.98)}.main:active{background:var(--lime)}
+@media(prefers-reduced-motion:reduce){button,.btn{transition:none}button:active,.btn:active{transform:none}}
+button:disabled{opacity:.55;cursor:progress}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;margin:0 var(--s1) 4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+footer{max-width:560px;margin:auto;padding:var(--s4) 20px var(--s5);color:var(--soft);font-size:.95rem}
+.menu{position:sticky;top:0;z-index:1;display:flex;justify-content:center;gap:var(--s2);height:56px;padding:var(--s1) 20px;background:var(--base);border-bottom:1px solid var(--edge)}
+.menu a{display:grid;place-items:center;min-width:96px;padding:0 var(--s3);border-radius:99px;font-weight:700;text-decoration:none}
+.menu a[aria-current]{background:var(--lime);color:var(--base)}
+@media(hover:hover){.menu a:not([aria-current]):hover{background:var(--edge)}}

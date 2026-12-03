@@ -1,0 +1,11 @@
+node_modules
+test-results
+playwright-report
+.vercel
+.env*
+.DS_Store
+.claude
+# Private launch posts and early experiments
+launch-posts.md
+prototype
+supabase/functions/api/match.mjs

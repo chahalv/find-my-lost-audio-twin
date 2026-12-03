@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The board: find my lost audio twin</title>
+<meta name="description" content="Billboards from people looking for their lost audio twin. One of them might be looking for you.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+main{max-width:1120px;margin:auto;padding:var(--s4) 20px}
+.intro{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);align-items:center;justify-content:space-between;margin-bottom:var(--s5)}.intro p{margin:0}
+main>section{margin-bottom:var(--s6)}main>section>h2{margin-bottom:var(--s3)}
+#status{position:sticky;top:64px;z-index:1;padding:var(--s3);border-radius:var(--r);background:#fff;color:var(--base);font-weight:600}#status:empty{display:none}
+ul{margin:0;padding:0;list-style:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:var(--s3);align-items:start}.cards>li{max-width:544px}
+.card{padding:var(--s3);border-radius:var(--r);background:var(--panel)}
+.head{display:grid;grid-template-columns:112px 1fr;gap:var(--s3);align-items:center;margin-bottom:var(--s3)}.head p{margin:0}.head h3+p{margin-bottom:var(--s1)}
+.card input{background:var(--base)}.card p{margin-bottom:var(--s3)}.card .head p{margin:0}.card p.err{margin:0}.card p.err:not(:empty){margin:var(--s2) 0}
+.card form,.card fieldset,.stack{display:grid;gap:var(--s3);margin:0;padding:0;border:0;min-width:0}.card form p{margin:0}.stack{gap:var(--s2)}
+.card legend{padding:0;margin-bottom:var(--s3);font-weight:600}.songs{gap:var(--s2)!important}.songs button{border-radius:var(--r);padding-inline:var(--s3);text-align:left;place-items:center start;overflow-wrap:anywhere}
+.card .text{justify-self:start}.foot{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--edge)}.card details{border-top:1px solid var(--edge)}.card details>*+*{margin-top:var(--s2)}
+.art{display:block;width:100%;min-height:0;padding:0;border:0;border-radius:var(--s2)}.art:hover{background:none}.art canvas{aspect-ratio:4/5}
+#search{display:flex;gap:var(--s2);align-items:end;margin-bottom:var(--s4);max-width:480px}#search label{flex:1}
+#all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}.score{margin:var(--s1) 0 0;text-align:center;font-weight:700;color:var(--lime)}
+dialog{width:min(100% - 24px,480px);max-height:calc(100dvh - 24px);padding:var(--s3);border:1px solid var(--edge);border-radius:var(--r);color:var(--ink);background:var(--base)}dialog::backdrop{background:#000b}
+#big{width:auto;max-width:100%;height:min(560px,calc(100dvh - 200px));margin:auto}
+@media(max-width:599px){.intro .btn,.card .btn:not(.text),.card button.main,.stack>button:not(.text){width:100%}}
+@media(min-width:700px){#all{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s4)}}
+</style>
+</head>
+<body>
+<nav class="menu" aria-label="Main"><a href="index.html">Post</a><a href="board.html" aria-current="page">Search</a></nav>
+<main>
+  <div class="intro"><div><h1>The board</h1><p>One of these people might be looking for you.</p></div><a class="btn main" id="cta" href="index.html">Put up your billboard</a></div>
+  <p id="status" role="status">Loading the board…</p>
+  <button type="button" id="retry" hidden>Try again</button>
+  <section id="matchbox" hidden><h2>Your matches</h2><p id="tip"><b>Check it's really them.</b> Anyone can type in details that fit. Before you connect, add a song check under "Your billboard".</p><ul class="cards" id="matches"></ul></section>
+  <section id="minebox" hidden><h2>Your billboard</h2><ul class="cards" id="mine"></ul></section>
+  <section id="allbox" hidden><h2>Everyone looking</h2>
+    <form id="search"><label>City<input name="city" maxlength="40" autocomplete="off" placeholder="Any city"></label><button>Search</button></form>
+    <p id="empty" hidden></p><ul id="all"></ul></section>
+</main>
+<dialog id="view" aria-label="Billboard"><canvas id="big" class="fade" width="540" height="675" role="img"></canvas><p class="score" id="vs"></p><p class="err" id="ve" role="alert"></p><div class="foot" id="vf"></div></dialog>
+<footer>For adults 18 and over. An independent fan project, not affiliated with or endorsed by Spotify. Scores compare what people typed in. <a href="privacy.html">Privacy</a></footer>
+<script src="billboard.js"></script>
+<script type="module">
+import {call,token,setToken,setDraft} from './api.mjs';
+import {skyFor} from './card.mjs';
+const $=s=>document.querySelector(s);
+const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+let timer;
+const say=(t='',stay)=>{clearTimeout(timer);$('#status').textContent=t;if(t&&!stay)timer=setTimeout(say,6000)};
+const GOOD=50; // lower twin scores aren't shown
+// Draw each billboard only when it's about to be seen.
+const full=document.createElement('canvas');
+const eye=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){eye.unobserve(e.target);paint(e.target)}},{rootMargin:'600px'});
+async function paint(c){
+  const b=c.board,d={...b.twin,timeText:b.twin.time,time:skyFor(b.twin.time),age:String(b.twin.age),paper:b.paper,message:b.message,size:1350};
+  await loadBillboardFonts(Object.values(d).join('')+'0123456789');
+  drawBillboard(full,d);c.width=540;c.height=675;c.getContext('2d').drawImage(full,0,0,540,675);
+}
+const kinds={mutual:["It's a match","You fit each other's cards."],theirs:['They fit your card',"But you don't fit theirs."],yours:['You fit their card',"You could be the twin they're looking for."]};
+// Two taps, so nothing is reported or taken down by accident.
+function twice(text,sure,run,err){
+  const b=make('button',text,'text');b.type='button';let armed=0;
+  b.onclick=async()=>{if(!armed){armed=1;b.textContent=sure;setTimeout(()=>{armed=0;b.textContent=text},4000);return}b.disabled=true;try{await run()}catch(e){if(err)err.textContent=e.message;else say(e.message)}b.disabled=false};
+  return b;
+}
+// Runs an action, reloads the board, then returns to the same billboard.
+async function act(b,button,err,run,text){
+  button.disabled=true;err.textContent='';
+  try{await run();await load();say(text);const li=document.querySelector(`[data-id="${b.id}"]`);li?.focus({preventScroll:true});li?.scrollIntoView({block:'nearest'})}
+  catch(e){err.textContent=e.message;button.disabled=false}
+}
+const button=(text,cls,run)=>{const e=make('button',text,cls);e.type='button';e.onclick=()=>run(e);return e};
+const problem=()=>{const e=make('p','','err');e.setAttribute('role','alert');return e};
+const link=(text,href,cls)=>{const a=make('a',text,cls);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
+function field(text,name,value,max,hint){
+  const l=make('label',text),i=make('input');i.name=name;i.value=value||'';i.maxLength=max;i.autocomplete='off';if(hint)i.placeholder=hint;l.append(i);return l;
+}
+let mine;
+function connect(li,b){
+  const err=problem(),box=make('div','','stack'),out=make('section');
+  if(b.mySong!=null)out.append(make('p',b.mySong?'You picked the right song.':"That wasn't their song. They'll decide whether to connect."));
+  if(b.theirSong!=null)out.append(make('p',b.theirSong?'They picked the song on your card.':"They didn't pick your song. A real twin might not remember it, so it's up to you."));
+  if(b.profile){
+    out.append(make('p',"You're connected."));
+    box.append(link('Open their Spotify',b.profile,'btn main'));
+    if(b.playlist)box.append(link('Open their playlist',b.playlist,'btn'));
+    box.append(button('Make a reunion billboard','',()=>{setDraft({city:b.twinCity,message:'I found my lost audio twin!'});location.href='index.html#done'}));
+  }else if(b.songs){
+    const set=make('fieldset','','songs');set.append(make('legend','Song check: which of these do you listen to? It may be one you rarely play. You get one try.'));
+    for(const s of [...b.songs,null])set.append(button(s||'None of these','',async e=>{
+      const all=set.querySelectorAll('button');all.forEach(x=>x.disabled=true);
+      await act(b,e,err,()=>call('answer',{id:b.id,choice:s}),'Answer sent.');all.forEach(x=>x.disabled=false)}));
+    out.append(set);
+  }else if(b.iSaidYes)out.append(make('p',b.waitingForSong?'You said yes. Waiting for them to answer your song check.':'You said yes. Waiting for them to connect.'));
+  else{
+    if(b.theySaidYes)out.append(make('p','They want to connect with you.'));
+    if(b.waitingForSong)out.append(make('p',"They haven't answered your song check yet. Your links stay hidden until they do.",'note'));
+    const f=make('form');f.hidden=true;f.noValidate=true;
+    f.append(make('p','Your Spotify profile can show your name, photo and public playlists. They see your links only once you both connect.'),
+      field('Your Spotify profile link','profile',mine.profile,300,'https://open.spotify.com/user/…'),
+      make('p','In the Spotify app, open your profile, tap the three dots, then Share, then Copy link.','note'),
+      field('A playlist for them (optional)','playlist',mine.playlist,300,'https://open.spotify.com/playlist/…'));
+    const send=make('button','Connect','main');f.append(err,send);
+    f.onsubmit=e=>{e.preventDefault();act(b,send,err,()=>call('share',{id:b.id,yes:true,profile:f.elements.profile.value,playlist:f.elements.playlist.value}),'You said yes.')};
+    box.append(button('Connect with your twin','main',e=>{e.hidden=true;f.hidden=false;f.elements.profile.focus()}));
+    out.append(box,f);li.append(out);return;
+  }
+  if(b.iSaidYes)box.append(button('Take back my yes','text',e=>act(b,e,err,()=>call('share',{id:b.id,yes:false}),'You took back your yes.')));
+  out.append(box,err);li.append(out);
+}
+function songCheck(li,b){
+  const err=problem(),f=make('form');f.hidden=true;f.noValidate=true;
+  f.append(make('p',"Use the song from your twin's library on your card. People who fit your card pick it out of four. It's a light check, as one in four guesses is right."),field('Song','title','',80),field('Artist','artist','',80));
+  if(b.song)f.append(make('p','Changing it means everyone has to answer again.','note'));
+  const send=make('button','Save song check','main');f.append(err,send);
+  f.onsubmit=e=>{e.preventDefault();if(!f.elements.title.value.trim()){err.textContent='Add the song and the artist.';return}act(b,send,err,()=>call('song',{title:f.elements.title.value,artist:f.elements.artist.value}),'Song check saved.')};
+  const err2=problem(),box=make('div','','stack');
+  box.append(button(b.song?'Change the song check':'Add a song check','',e=>{e.hidden=true;f.hidden=false;f.elements.title.focus()}));
+  if(b.song)box.append(button('Remove the song check','text',e=>act(b,e,err2,()=>call('song',{}),'Song check removed.')));
+  li.append(box,f,err2);
+}
+const describe=b=>`Billboard for ${b.twin.city}: ${b.message} Age ${b.twin.age}, ${b.twin.sign}, usually listens ${b.twin.time}${b.twin.joined?`, joined ${b.twin.joined}`:''}.`;
+const score=b=>b.score>=GOOD?`Twin score ${b.score}`:'';
+const report=(b,li,err)=>twice('Report','Tap again to report',async()=>{await call('report',{id:b.id});$('#view').close();li.remove();say('Reported. Thank you.')},err);
+// A small billboard that opens full size.
+function art(b,li,canReport){
+  const o=button('','art',()=>{
+    const big=$('#big');big.board=b;big.setAttribute('aria-label',describe(b));paint(big);$('#vs').textContent=score(b);$('#ve').textContent='';
+    $('#vf').replaceChildren(canReport?report(b,li,$('#ve')):make('span'),button('Close','',()=>$('#view').close()));$('#view').showModal();$('#vf').lastChild.focus()});
+  const c=make('canvas','','fade');c.width=4;c.height=5;c.board=b;c.setAttribute('aria-hidden','true');
+  o.setAttribute('aria-label','Open '+describe(b));o.append(c);eye.observe(c);return o;
+}
+function head(b,li,title,...lines){
+  const h=make('div','','head'),t=make('div');t.append(make('h3',title),...lines.filter(Boolean).map(l=>make('p',l)));h.append(art(b,li),t);return h;
+}
+function card(b){const li=make('li','','card');li.dataset.id=b.id;li.tabIndex=-1;return li}
+function match(b){
+  const li=card(b),err=problem(),foot=make('div','','foot');li.append(head(b,li,...kinds[b.kind]));connect(li,b);
+  foot.append(make('span',score(b),'score'),report(b,li,err));li.append(foot,err);return li;
+}
+function own(b){
+  const li=card(b),err=problem(),more=make('details');
+  li.append(head(b,li,b.twin.city,'Up until '+new Date(b.expires).toLocaleDateString('en-GB',{day:'numeric',month:'long'}),b.hidden?"People reported this billboard, so it's hidden.":b.song?'Song check: '+b.song:'No song check yet'));
+  more.append(make('summary','Manage'));if(!b.hidden)songCheck(more,b);
+  more.append(twice('Take it down','Tap again to delete it',async()=>{await call('remove');setToken(null);await load();say('Your billboard is down and its details are deleted.')},err),err);
+  li.append(more);return li;
+}
+function tile(b){const li=make('li');li.append(art(b,li,true));if(score(b))li.append(make('p',score(b),'score'));return li}
+async function load(){
+  const city=$('#search').elements.city.value.trim();$('#retry').hidden=true;
+  let r;try{r=await call('wall',{city})}catch(e){
+    if(e.status===401){try{r=await call('wall',{city})}catch(e2){say(e2.message,true);$('#retry').hidden=false;return}say(e.message)}
+    else{say(e.message,true);$('#retry').hidden=false;return}}
+  if($('#status').textContent.startsWith('Loading')||$('#status').textContent.includes('reached'))say();
+  mine=r.mine;$('#cta').hidden=!!r.mine;
+  $('#matchbox').hidden=!r.matches.length;$('#matches').replaceChildren(...r.matches.map(b=>match({...b,twinCity:r.mine.twin.city})));
+  $('#tip').hidden=!!r.mine?.song;$('#minebox').hidden=!r.mine;$('#mine').replaceChildren(...(r.mine?[own(r.mine)]:[]));
+  $('#allbox').hidden=false;$('#all').replaceChildren(...r.boards.map(tile));
+  $('#empty').hidden=r.boards.length>0;
+  $('#empty').textContent=city?`No billboards for ${city} yet.`:r.mine||r.matches.length?'No other billboards yet. Share yours to bring people in.':'Nobody is up here yet. Put up the first one.';
+}
+$('#search').onsubmit=e=>{e.preventDefault();load()};
+$('#retry').onclick=()=>{say('Loading the board…',true);load()};
+$('#view').onclick=e=>{if(e.target===$('#view'))$('#view').close()}; // tap outside to close
+load();
+</script>
+</body>
+</html>

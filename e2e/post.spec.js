@@ -1,0 +1,130 @@
+import { test, expect, typeTwin, aboutMe, cardImage } from './fixtures.js';
+
+// Waits for the next step, because every step has its own Next button.
+const next = async page => {
+  const from = page.url();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.waitForURL(u => u.href !== from);
+  await expect(page.locator('[data-at]:not([hidden])')).toHaveAttribute('data-at', new URL(page.url()).hash.slice(1));
+};
+
+test('posts a billboard from typed details', async ({ page, api }) => {
+  api.matches = [api.match()];
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page);
+  await page.getByRole('radio', { name: 'Coral' }).check({ force: true });
+  await next(page);
+  await aboutMe(page);
+  await page.getByRole('button', { name: 'Post it to the board' }).click();
+  await expect(page.getByRole('heading', { name: "It's on the board" })).toBeVisible();
+  expect(api.calls.find(c => c.action === 'post')).toMatchObject({ agree: true, me: { city: 'Testville', age: 27, sign: 'Scorpio' }, twin: { city: 'Sampleton', age: 40, sign: 'Libra', time: 'Early evening' }, paper: 'coral' });
+  await page.getByRole('link', { name: 'See who matches' }).click();
+  await expect(page.getByRole('heading', { name: "It's a match" })).toBeVisible();
+});
+
+test('each step says what is missing', async ({ page, api }) => {
+  await page.goto('/index.html');
+  await typeTwin(page, { city: '', age: '17' });
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Add their city, letters only.')).toBeVisible();
+  await expect(page.getByText('Enter an age from 18 to 120.')).toBeVisible();
+  await page.getByLabel('Their city').fill('Oslo'); await page.getByLabel('Age', { exact: true }).fill('40');
+  await next(page); await next(page);
+  await page.getByRole('button', { name: 'Post it to the board' }).click();
+  await expect(page.getByText('Tick this to post.')).toBeVisible();
+  expect(api.calls.filter(c => c.action === 'post')).toHaveLength(0);
+});
+
+test('a refused post keeps what you typed', async ({ page, api }) => {
+  api.fail.post = 'Too many posts today. Try again tomorrow.';
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page); await next(page); await aboutMe(page);
+  await page.getByRole('button', { name: 'Post it to the board' }).click();
+  await expect(page.getByText('Too many posts today')).toBeInViewport();
+  await expect(page.getByLabel('Your city')).toHaveValue('Testville');
+  await expect(page.getByRole('button', { name: 'Post it to the board' })).toBeEnabled();
+});
+
+test('the browser Back button and a refresh keep your place', async ({ page }) => {
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page);
+  await expect(page.getByText('Step 2 of 3')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Step 2 of 3')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Their city')).toHaveValue('Sampleton');
+});
+
+test('steps fit the screen and the main button is in view', async ({ page }) => {
+  await page.goto('/index.html');
+  const fits = async name => {
+    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'sideways scroll').toBeLessThanOrEqual(0);
+  };
+  await fits('Upload your twin card');
+  await typeTwin(page); await fits('Next'); await next(page);
+  await fits('Next'); await next(page);
+  await fits('Post it to the board');
+  await page.getByRole('button', { name: 'Skip and just share it' }).click();
+  await fits('Post it to the board');
+  await expect(page.getByText('Copy caption')).toHaveCount(0);
+});
+
+test('saves the billboard as an image', async ({ page }) => {
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page); await next(page);
+  await page.getByRole('button', { name: 'Skip and just share it' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save' }).click();
+  expect((await download).suggestedFilename()).toBe('twin-billboard.png');
+});
+
+test('Share hands over the image and the text', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async d => { window.shared = { text: d.text, type: d.files[0].type, size: d.files[0].size }; } });
+  });
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page); await next(page);
+  await page.getByRole('button', { name: 'Skip and just share it' }).click();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.shared?.size ?? 0)).toBeGreaterThan(10000);
+  const shared = await page.evaluate(() => window.shared);
+  expect(shared.type).toBe('image/png');
+  expect(shared.text).toContain('Sampleton');
+});
+
+// These use the real card reader, which the page downloads the first time.
+test.describe('uploading a card', () => {
+  test.setTimeout(120_000);
+  const upload = async (page, file) => {
+    await page.goto('/index.html');
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Upload your twin card' }).click();
+    await (await chooser).setFiles(file);
+  };
+  test('reads every detail, then one button moves on', async ({ page, browser }) => {
+    await upload(page, await cardImage(browser));
+    await expect(page.getByRole('heading', { name: 'Is this your twin?' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('definition')).toHaveText(['Oslo', '40', 'Libra', 'Early evening', 'June 2020']);
+    await page.getByRole('button', { name: "Yes, that's them" }).click();
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+  });
+  test('asks only for a city it could not read', async ({ page, browser }) => {
+    await upload(page, await cardImage(browser, ''));
+    await expect(page.getByRole('heading', { name: 'Nearly there' })).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByLabel('Age', { exact: true })).toBeHidden();
+    await page.getByLabel('Their city').fill('Oslo'); await next(page);
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+  });
+  test('says so when the file is not an image', async ({ page }) => {
+    await upload(page, { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.getByText("That image couldn't be read.")).toBeVisible();
+    await expect(page.getByLabel('Their city')).toBeVisible();
+  });
+  test('says so when the reader cannot load', async ({ page, browser }) => {
+    await page.route('**/cdn.jsdelivr.net/**', r => r.abort());
+    await upload(page, await cardImage(browser));
+    await expect(page.getByText("The card reader couldn't load.")).toBeVisible();
+  });
+});
