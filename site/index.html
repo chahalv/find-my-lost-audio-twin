@@ -193,7 +193,7 @@ function finish(){
   const up=!!token(),plain=el.message.value===FOUND;done('');
   $('#see').hidden=!up||plain;$('#later').hidden=up||plain;$('#reddit').hidden=plain;
   $('#dh').textContent=plain?'You found them':posted?"It's on the board":'Your billboard is ready';
-  $('#dp').textContent=plain?"Check they're happy before you share this.":posted?(found?"Your twin might already be here. See who matches.":'No match yet. Come back in this browser to check.'):up?'You already have a billboard on the board. To post a different one, take that down first.':"It isn't on the board yet.";
+  $('#dp').textContent=plain?"Check they're happy before you share this.":posted?(found?"Your twin might already be here. We can't notify you about replies, so check Search again in this browser.":"No match yet. We can't notify you, so come back to Search in this browser to check."):up?'You already have a billboard on the board. To post a different one, take that down first.':"It isn't on the board yet.";
   $('#see').textContent=posted?(found?'See who matches':'See it on the board'):'See the board';
   $('#reddit').href='https://www.reddit.com/search/?type=communities&q='+encodeURIComponent(val('city'));
 }

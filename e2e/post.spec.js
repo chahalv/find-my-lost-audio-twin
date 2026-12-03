@@ -18,8 +18,19 @@ test('posts a billboard from typed details', async ({ page, api }) => {
   await page.getByRole('button', { name: 'Post it to the board' }).click();
   await expect(page.getByRole('heading', { name: "It's on the board" })).toBeVisible();
   expect(api.calls.find(c => c.action === 'post')).toMatchObject({ agree: true, me: { city: 'Testville', age: 27, sign: 'Scorpio' }, twin: { city: 'Sampleton', age: 40, sign: 'Libra', time: 'Early evening' }, paper: 'coral' });
+  await expect(page.getByText('check Search again in this browser')).toBeVisible();
   await page.getByRole('link', { name: 'See who matches' }).click();
   await expect(page.getByRole('heading', { name: "It's a match" })).toBeVisible();
+});
+
+test('with no match yet, says to come back', async ({ page }) => {
+  await page.goto('/index.html');
+  await typeTwin(page); await next(page); await next(page); await aboutMe(page);
+  await page.getByRole('button', { name: 'Post it to the board' }).click();
+  await expect(page.getByText('come back to Search in this browser')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('link', { name: 'See it on the board' }).click();
+  await expect(page.getByText('Come back to check.')).toBeVisible();
 });
 
 test('each step says what is missing', async ({ page, api }) => {
