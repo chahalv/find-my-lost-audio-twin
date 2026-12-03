@@ -6,7 +6,7 @@ Spotify Wrapped 2026 tells you that you have an audio twin, but not who they are
 
 | Upload your card | Check the details | Design it | Find your match |
 | --- | --- | --- | --- |
-| ![Start screen with an example billboard and an upload button](docs/start.png) | ![The details read from a card, with a button to confirm them](docs/check.png) | ![A lilac billboard with colour and message choices](docs/design.png) | ![A match on the board with a Connect button](docs/match.png) |
+| ![Start screen with an example billboard and an upload button](docs/start.png) | ![Your twin's details, with a Next button](docs/check.png) | ![A lilac billboard with colour and message choices](docs/design.png) | ![A match on the board, shown in the twin's billboard colour](docs/match.png) |
 
 The people in these screenshots are made up.
 

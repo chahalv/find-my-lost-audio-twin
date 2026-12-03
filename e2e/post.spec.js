@@ -158,3 +158,30 @@ test('details are not cut off on a narrow phone or with large text', async ({ pa
   await page.addStyleTag({ content: 'html{font-size:200%}' });
   expect(await fits()).toBe(true);
 });
+
+test('the tab bar never covers the main button', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the bar is at the top on desktop');
+  const clear = async name => {
+    const b = await page.getByRole('button', { name, exact: true }).boundingBox(), bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+    expect(b.y + b.height, name).toBeLessThanOrEqual(bar.y);
+  };
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 568 }); await page.goto('/index.html'); await clear('Upload your twin card');
+  await page.setViewportSize(size); await clear('Upload your twin card');
+  await typeTwin(page); await clear('Next'); await next(page);
+  await clear('Next'); await next(page);
+  await clear('Post it to the board');
+});
+
+test('the saved image is solid, not see-through', async ({ page }) => {
+  await page.goto('/index.html'); await typeTwin(page); await next(page); await next(page);
+  await page.getByRole('button', { name: 'Skip and just share it' }).click();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save' }).click()]);
+  const b64 = (await import('node:fs')).readFileSync(await d.path()).toString('base64');
+  const r = await page.evaluate(async s => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    return [i.width, i.height, g.getImageData(5, 5, 1, 1).data[3], g.getImageData(540, 60, 1, 1).data[3]];
+  }, b64);
+  expect(r).toEqual([1080, 1350, 255, 255]);
+});

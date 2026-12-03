@@ -2,6 +2,7 @@
 let x;
 const INK='#1c1e1c';
 const papers={lime:['#d3ef6f',INK],ice:['#bff1f5',INK],lilac:['#b7a5ff',INK],coral:['#ff7d66',INK],dark:[INK,'#d3ef6f']};
+const washes={lime:'#4c8a2b',ice:'#1f7f8c',lilac:'#5b49b8',coral:'#b0452f',dark:'#45603a'}; // page colour that goes with each billboard
 const glows={morning:'200,120,60',afternoon:'50,140,140',evening:'170,95,45',night:'80,130,40'}; // glow follows listening time, always over green
 const times={morning:'Morning',afternoon:'Afternoon',evening:'Evening',night:'Late night'};
 const font=(size,w=900)=>{x.font=`${w} expanded ${size}px Archivo,"Arial Black",sans-serif`};
@@ -43,7 +44,7 @@ function drawBillboard(canvas,d){
   if(canvas.height!==H)canvas.height=H;
   const [bg,fg]=papers[d.paper],glow=glows[d.time],city=d.city||'Hey';
   const bx=60,bw=960,by=H===1920?270:130,bh=H===1920?1180:930,top=H-230,R=1150;
-  x.fillStyle=INK;x.fillRect(0,0,W,H);
+  if(d.clear)x.clearRect(0,0,W,H);else{x.fillStyle=INK;x.fillRect(0,0,W,H)} // clear on screen, solid in saved images
   const blob=(cx,cy,r,rgb,a)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(0,0,W,H)};
   blob(60,H*.35,700,'80,130,40',.5);blob(1020,H*.65,700,glow,.45);
   // planet with a glowing rim
