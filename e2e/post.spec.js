@@ -148,3 +148,13 @@ test.describe('uploading a card', () => {
     await expect(page.getByText("The card reader couldn't load.")).toBeVisible();
   });
 });
+
+test('details are not cut off on a narrow phone or with large text', async ({ page }) => {
+  const fits = () => page.getByRole('textbox', { name: 'Usually listens' }).evaluate(e => e.scrollWidth <= e.clientWidth);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/index.html'); await typeTwin(page);
+  expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addStyleTag({ content: 'html{font-size:200%}' });
+  expect(await fits()).toBe(true);
+});

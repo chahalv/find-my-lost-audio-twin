@@ -33,6 +33,14 @@ test('searches by city and opens a billboard full size', async ({ page }) => {
   await expect(page.getByText('No billboards for Nowhere yet.')).toBeVisible();
 });
 
+test('billboards are big enough to read', async ({ page, api, isMobile }) => {
+  await withBillboard(page, api);
+  const boards = page.getByRole('button', { name: /^Open Billboard/ });
+  await expect(boards).toHaveCount(4); // the match, your own and two others
+  for (const b of await boards.all()) expect((await b.boundingBox()).width).toBeGreaterThanOrEqual(isMobile ? 290 : 200);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test('reporting needs two taps', async ({ page, api }) => {
   await page.goto('/board.html');
   await page.getByRole('button', { name: /Mocktown/ }).click();
@@ -81,7 +89,7 @@ test('offers another try when the board cannot be reached', async ({ page }) => 
 
 test('no accessibility problems on any screen', async ({ page, api }) => {
   const scan = async name => {
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
     expect.soft(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(', ')}`), name).toEqual([]);
   };
   await page.goto('/index.html'); await scan('start');
@@ -91,4 +99,5 @@ test('no accessibility problems on any screen', async ({ page, api }) => {
   await page.getByRole('button', { name: 'Skip and just share it' }).click(); await scan('finish');
   await withBillboard(page, api); await expect(page.getByText("It's a match")).toBeVisible(); await scan('board');
   await page.goto('/privacy.html'); await scan('privacy');
+  await page.goto('/404.html'); await scan('not found');
 });

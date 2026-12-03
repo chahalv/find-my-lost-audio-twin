@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <style>
 .wrap>*{width:100%;max-width:560px;margin:0 auto;padding-inline:20px}
@@ -26,9 +27,9 @@
 .scene{padding-top:var(--s2)}#c{margin:auto;width:auto;max-width:100%}.scene p{display:none}
 form{padding-top:var(--s3);padding-bottom:var(--s3)}
 #status{font-weight:600}#status:empty{display:none}#status.error{color:var(--red)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-bottom:var(--s4)}.wide{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.6rem,40%)),1fr));gap:var(--s3);margin-bottom:var(--s4)}.wide{grid-column:1/-1}
 #sum{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin:0 0 var(--s4);padding:var(--s3);border-radius:var(--r);background:var(--panel)}#sum div:first-child:nth-last-child(odd){grid-column:1/-1}#sum dt{color:var(--soft);font-size:.95rem}#sum dd{margin:0;font-weight:700;font-size:1.2rem;line-height:1.3;overflow-wrap:anywhere}#sum div:first-child:nth-last-child(odd) dd{font-size:1.6rem;font-weight:850;font-stretch:125%}.grid:not(:has(>:not([hidden]))){display:none}
-[data-at=twin] h2{margin:var(--s2) 0 var(--s4)}[data-at=post] h2{margin-top:var(--s2)}
+form h1{font-size:1.5rem}[data-at=twin] h1{margin:var(--s2) 0 var(--s4)}[data-at=post] h1{margin-top:var(--s2)}
 .bar{display:grid;gap:var(--s2);justify-items:center}.bar .main{width:100%}
 fieldset{margin:0 0 var(--s3);padding:0;border:0;min-width:0}legend{padding:0;margin-bottom:var(--s2);font-weight:600}
 .papers{display:flex;gap:var(--s3)}.papers label{position:relative;flex:1;max-width:72px;height:48px}
@@ -37,7 +38,9 @@ fieldset{margin:0 0 var(--s3);padding:0;border:0;min-width:0}legend{padding:0;ma
 .papers input:checked+span{box-shadow:0 0 0 3px var(--base),0 0 0 6px #fff}
 .papers input:focus-visible+span{outline:3px solid #fff;outline-offset:7px}
 [data-at=design] .bar{margin-top:var(--s4)}
-.agree{display:grid;grid-template-columns:28px 1fr;gap:var(--s3);font-weight:400}.agree input{width:28px;height:28px;min-height:0;margin:0;accent-color:var(--lime)}
+.agree{display:grid;grid-template-columns:28px 1fr;gap:var(--s3);font-weight:400}.agree input{-webkit-appearance:none;appearance:none;width:28px;height:28px;min-height:0;margin:0;padding:0;border-radius:var(--s2);cursor:pointer}
+.agree input:checked{border-color:var(--lime);background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='13' fill='none' stroke='%231c1e1c' stroke-width='3'%3E%3Cpath d='m1.5 6.5 4.5 4.5 8.5-9'/%3E%3C/svg%3E") no-repeat center}
+@media(forced-colors:active){.agree input{-webkit-appearance:auto;appearance:auto}}
 .three{display:flex;gap:var(--s2);width:100%}.three button{flex:1 1 auto;padding:var(--s2);font-size:1rem}
 details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{display:grid;justify-items:start;margin-top:var(--s2)}
 #note{margin:var(--s3) 0 0;font-weight:600}#note:empty{display:none}
@@ -48,6 +51,7 @@ details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{dis
   [data-step=done] #c{height:calc(100vh - 424px);height:calc(100svh - 424px)}
 }
 @media(min-width:900px){
+  footer{max-width:1120px}
   .wrap{display:grid;grid-template:auto 1fr/minmax(0,460px) minmax(0,1fr);gap:0 var(--s6);max-width:1120px;min-height:calc(100vh - 160px);margin:auto;padding:var(--s4) 20px}
   .wrap>*{max-width:none;padding-inline:0}.top{padding-top:var(--s5)}
   .scene{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:center;text-align:center}#c{margin:0 auto;height:min(700px,calc(100vh - 240px));min-height:320px}.scene p{display:block;max-width:44ch;margin:var(--s3) auto 0}[data-step=start] .scene p{display:none}
@@ -74,7 +78,7 @@ details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{dis
     </section>
 
     <section data-at="twin" hidden>
-      <h2 tabindex="-1" id="th">Your twin's details</h2>
+      <h1 tabindex="-1" id="th">Your twin's details</h1>
       <dl id="sum" hidden></dl>
       <div class="grid">
         <div class="wide"><label>Their city<input name="city" maxlength="40" aria-describedby="e-city"></label><p class="err" id="e-city"></p></div>
@@ -87,14 +91,14 @@ details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{dis
     </section>
 
     <section data-at="design" hidden>
-      <h2 class="sr" tabindex="-1">Design your billboard</h2>
-      <fieldset><legend>Colour</legend><div class="papers"><label><input type="radio" name="paper" value="lime" checked><span aria-hidden="true" style="background:#d3ef6f">Aa</span><b class="sr">Lime</b></label><label><input type="radio" name="paper" value="coral"><span aria-hidden="true" style="background:#ff7d66">Aa</span><b class="sr">Coral</b></label><label><input type="radio" name="paper" value="lilac"><span aria-hidden="true" style="background:#b7a5ff">Aa</span><b class="sr">Lilac</b></label><label><input type="radio" name="paper" value="ice"><span aria-hidden="true" style="background:#bff1f5">Aa</span><b class="sr">Ice blue</b></label><label><input type="radio" name="paper" value="dark"><span aria-hidden="true" style="background:#1c1e1c;color:#d3ef6f">Aa</span><b class="sr">Charcoal</b></label></div></fieldset>
+      <h1 class="sr" tabindex="-1">Design your billboard</h1>
+      <fieldset><legend>Colour</legend><div class="papers"><label><input type="radio" name="paper" value="lime" checked><span aria-hidden="true">Aa</span><b class="sr">Lime</b></label><label><input type="radio" name="paper" value="coral"><span aria-hidden="true">Aa</span><b class="sr">Coral</b></label><label><input type="radio" name="paper" value="lilac"><span aria-hidden="true">Aa</span><b class="sr">Lilac</b></label><label><input type="radio" name="paper" value="ice"><span aria-hidden="true">Aa</span><b class="sr">Ice blue</b></label><label><input type="radio" name="paper" value="dark"><span aria-hidden="true">Aa</span><b class="sr">Charcoal</b></label></div></fieldset>
       <label>What it says<select name="message"><option>Are you my lost audio twin?</option><option>Same songs. Where have you been?</option><option>Audio twin, phone home.</option><option>Separated by Spotify. Same playlist.</option><option hidden>I found my lost audio twin!</option></select></label>
       <div class="bar"><button type="submit" class="main">Next</button></div>
     </section>
 
     <section data-at="post" hidden>
-      <h2 tabindex="-1">Help them find you</h2>
+      <h1 tabindex="-1">Help them find you</h1>
       <p>If your twin is here too, you'll both see the match. This stays off your billboard. Use your real age, not your listening age.</p>
       <div class="grid">
         <div class="wide"><label>Your city<input name="mycity" maxlength="40" aria-describedby="e-mycity"></label><p class="err" id="e-mycity"></p></div>
@@ -106,7 +110,7 @@ details{margin-top:var(--s3);border-top:1px solid var(--edge)}details .links{dis
     </section>
 
     <section data-at="done" hidden>
-      <h2 tabindex="-1" id="dh"></h2>
+      <h1 tabindex="-1" id="dh"></h1>
       <p id="dp"></p>
       <div class="bar">
         <a class="btn main" id="see" href="board.html">See it on the board</a><button type="button" class="main" id="later">Post it to the board</button>
@@ -127,6 +131,7 @@ import {readCard,skyFor} from './card.mjs';
 import {call,token,setToken,getDraft,setDraft} from './api.mjs';
 const $=s=>document.querySelector(s),f=$('#f'),c=$('#c'),el=f.elements,wrap=$('.wrap');
 for(const n of ['sign','mysign'])el[n].innerHTML='<option value="">Choose</option>'+'Aries,Taurus,Gemini,Cancer,Leo,Virgo,Libra,Scorpio,Sagittarius,Capricorn,Aquarius,Pisces'.split(',').map(s=>`<option>${s}</option>`).join('');
+for(const i of el.paper){const [bg,fg]=papers[i.value];i.nextElementSibling.style.cssText=`background:${bg};color:${fg}`}
 const site='find-my-lost-audio-twin.vercel.app',FOUND='I found my lost audio twin!';
 const val=n=>el[n].value.trim();
 function data(){
@@ -184,7 +189,7 @@ function show(){
   $('#top').hidden=s==='start';$('.hello').hidden=s!=='start';$('#count').textContent=count[s]||'';$('#track').hidden=!count[s];$('#track').style.setProperty('--n',Object.keys(count).indexOf(s)+1);$('#more').open=false;
   if(s==='done')finish();else{el.size.value='1350'}
   ready=null;redraw();scrollTo(0,0);
-  if(s!=='start')$(`[data-at="${s}"] h2`).focus({preventScroll:true});
+  if(s!=='start')$(`[data-at="${s}"] h1`).focus({preventScroll:true});
 }
 const go=s=>{if(location.hash==='#'+s)show();else location.hash=s};
 addEventListener('hashchange',show);
