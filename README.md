@@ -4,7 +4,11 @@ Spotify Wrapped 2026 tells you that you have an audio twin, but not who they are
 
 **Live:** https://find-my-lost-audio-twin.vercel.app
 
-![Preview](site/preview.png)
+| Upload your card | Check the details | Design it | Find your match |
+| --- | --- | --- | --- |
+| ![Start screen with an example billboard and an upload button](docs/start.png) | ![The details read from a card, with a button to confirm them](docs/check.png) | ![A lilac billboard with colour and message choices](docs/design.png) | ![A match on the board with a Connect button](docs/match.png) |
+
+The people in these screenshots are made up.
 
 ## How it works
 
@@ -17,7 +21,7 @@ Spotify Wrapped 2026 tells you that you have an audio twin, but not who they are
 ## How it's built
 
 - **Site** (`site/`): plain HTML, CSS and JavaScript with no build step. The billboard is drawn on a canvas, and Tesseract.js reads the card.
-- **Board** (`supabase/`): one Supabase Edge Function and four tables. Browsers can't reach the tables directly.
+- **Board** (`supabase/`): one Supabase Edge Function and five tables. Browsers can't reach the tables directly.
 - **Matching** (`supabase/functions/api/board.mjs`): city and star sign must match, and age can be one year out.
 - **Privacy:** your own details are never shown. Only a hash of each billboard's private key is stored. Billboards come off the board after 60 days.
 
@@ -27,7 +31,7 @@ Spotify Wrapped 2026 tells you that you have an audio twin, but not who they are
 python3 -m http.server 4173 --directory site
 ```
 
-Then open http://localhost:4173. **This uses the live board**, so anything you post is public. To use your own, create a Supabase project, apply `supabase/migrations`, deploy the `api` function with JWT checks off (it checks the publishable key itself), then change the address and key at the top of `site/api.mjs`. That key is meant to be public. If you host your own copy, also change the site address in `site/index.html` and the contact email in `site/privacy.html`.
+Then open http://localhost:4173. **This uses the live board**, so anything you post is public. To use your own, create a Supabase project, apply `supabase/migrations`, add at least 20 songs to the `decoys` table (the wrong answers for the song check, kept out of this repo on purpose), deploy the `api` function with JWT checks off (it checks the publishable key itself), then change the address and key at the top of `site/api.mjs`. That key is meant to be public. If you host your own copy, also change the site address in `site/index.html` and the contact email in `site/privacy.html`.
 
 ## Test it
 

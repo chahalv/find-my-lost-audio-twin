@@ -30,10 +30,6 @@ function spotify(v: unknown, kind: string) {
   } catch { /* falls through */ }
   throw new Problem(kind === 'user' ? 'Paste your profile link. It starts with https://open.spotify.com/user/' : 'Paste a playlist link. It starts with https://open.spotify.com/playlist/');
 }
-// Wrong answers for the song check.
-const SPARE = ['Midnight City, M83', 'Let It Happen, Tame Impala', 'Bags, Clairo', 'Redbone, Childish Gambino', 'Reptilia, The Strokes', 'Teardrop, Massive Attack',
-  'Go Your Own Way, Fleetwood Mac', 'Essence, Wizkid', 'Provenza, KAROL G', 'Kids, MGMT', 'Karma Police, Radiohead', 'Slow Burn, Kacey Musgraves', 'Nights, Frank Ocean',
-  'Crazy, Gnarls Barkley', 'Dreams, The Cranberries', 'Cherry Wine, Hozier', 'Lovers Rock, TV Girl', 'Boys Don\'t Cry, The Cure', 'Somebody Else, The 1975', 'Pink + White, Frank Ocean'];
 const uuid = (v: unknown) => { if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(String(v))) throw new Problem('This billboard is gone.', 404); return String(v); };
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
 const sha = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -44,9 +40,10 @@ async function networkId(req: Request) { // keyed hash, so stored values can't b
   return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(ip)));
 }
 // Four songs in a fixed order. They're the same for everyone, so comparing two lists doesn't give the answer away.
-async function songsFor(b: any) {
+// The wrong answers live in the private `decoys` table, because this code is public.
+async function songsFor(b: any, decoys: string[]) {
   const ranked = async (l: string[], salt: string) => (await Promise.all(l.map(async (t) => ({ t, h: await sha(salt + b.token_hash + t) })))).sort((x, y) => x.h < y.h ? -1 : 1).map((v) => v.t);
-  return ranked([b.card.song, ...(await ranked(SPARE.filter((t) => plain(t) !== plain(b.card.song)), 'pick')).slice(0, 3)], 'order');
+  return ranked([b.card.song, ...(await ranked(decoys.filter((t) => plain(t) !== plain(b.card.song)), 'pick')).slice(0, 3)], 'order');
 }
 // What anyone may see. Never `me`, `card` or the Spotify links.
 const open = (b: any) => ({ id: b.id, twin: b.twin, paper: b.paper, message: b.message });
@@ -58,6 +55,7 @@ async function handle(req: Request, db: any) {
   if (!q || typeof q !== 'object') throw new Problem('Bad request.');
   const run = async (p: any) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
   const now = new Date().toISOString();
+  const decoys = async () => (await run(db.from('decoys').select('song'))).map((d: any) => d.song);
   const live = () => db.from('boards').select('*').eq('hidden', false).gt('expires_at', now);
   const limit = async (action: string) => {
     const who = await networkId(req);
@@ -98,6 +96,7 @@ async function handle(req: Request, db: any) {
       const [rows, ms] = await Promise.all([run(recent), matches()]);
       const pairs = ms.length ? await run(db.from('pairs').select('*').or(`from_id.eq.${mine.id},to_id.eq.${mine.id}`)) : [];
       const row = (f: string, t: string) => pairs.find((r: any) => r.from_id === f && r.to_id === t);
+      const spare = ms.some((m: any) => m.b.card?.song) ? await decoys() : [];
       const found = new Set(ms.map((m: any) => m.b.id));
       return {
         mine: mine && { ...open(mine), expires: mine.expires_at, hidden: mine.hidden, song: mine.card?.song || '', profile: mine.profile || '', playlist: mine.playlist || '' },
@@ -106,7 +105,7 @@ async function handle(req: Request, db: any) {
           // Whoever fits the other's card has to answer that card's song check.
           const ask = kind !== 'theirs' && !!b.card?.song && me?.song_right == null, wait = kind !== 'yours' && !!mine.card?.song && them?.song_right == null;
           const both = iSaidYes && theySaidYes && !ask && !wait;
-          return { ...open(b), score: score(b), kind, iSaidYes, theySaidYes, songs: ask ? await songsFor(b) : null, waitingForSong: wait,
+          return { ...open(b), score: score(b), kind, iSaidYes, theySaidYes, songs: ask ? await songsFor(b, spare) : null, waitingForSong: wait,
             mySong: me?.song_right ?? null, theirSong: them?.song_right ?? null, profile: both ? b.profile : null, playlist: both ? b.playlist : null };
         })),
         boards: rows.filter((b: any) => b.id !== mine?.id && !found.has(b.id)).map((b: any) => ({ ...open(b), score: score(b) })),
@@ -145,6 +144,7 @@ async function handle(req: Request, db: any) {
       needMine(); await limit('song');
       const title = text(q.title, 80), artist = text(q.artist, 80);
       if ((title || artist) && !(plain(title) && plain(artist))) throw new Problem('Add both the song and the artist.');
+      if (title && (await decoys()).length < 20) throw new Problem("Song checks aren't set up yet.", 503);
       await run(db.from('boards').update({ card: title ? { song: `${title}, ${artist}` } : null }).eq('id', mine.id));
       await run(db.from('pairs').update({ song_right: null }).eq('to_id', mine.id)); // old answers were for the old song
       return { ok: true };

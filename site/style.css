@@ -11,6 +11,8 @@ canvas{display:block;width:100%;height:auto}
 .fade{-webkit-mask:var(--fade);-webkit-mask-composite:source-in;mask:var(--fade);mask-composite:intersect} /* screen only: saved images keep their edges */
 label{display:block;min-width:0;font-weight:600}
 input,select{display:block;width:100%;min-width:0;min-height:48px;margin-top:var(--s1);padding:var(--s2) var(--s3);font:inherit;font-weight:600;color:#fff;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r)}
+/* Safari ignores height and padding on its own dropdowns, so draw the arrow here. */
+select{-webkit-appearance:none;appearance:none;padding-right:40px;text-overflow:ellipsis;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f0f2ea' stroke-width='2'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
 ::placeholder{color:var(--soft);opacity:1;font-weight:400}
 .err{margin:var(--s1) 0 0;color:var(--red);font-size:.95rem;font-weight:600;line-height:1.3}.err:empty{display:none}
 [aria-invalid=true]{border:2.5px solid var(--red)}

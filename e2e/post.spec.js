@@ -70,6 +70,15 @@ test('steps fit the screen and the main button is in view', async ({ page }) => 
   await expect(page.getByText('Copy caption')).toHaveCount(0);
 });
 
+test('dropdowns are as tall as the other fields', async ({ page }) => {
+  await page.goto('/index.html');
+  await typeTwin(page);
+  const tall = async l => expect((await l.boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await tall(page.getByRole('combobox', { name: 'Star sign', exact: true })); await next(page);
+  await tall(page.getByRole('combobox', { name: 'What it says' })); await next(page);
+  await tall(page.getByRole('combobox', { name: 'Your star sign' }));
+});
+
 test('saves the billboard as an image', async ({ page }) => {
   await page.goto('/index.html');
   await typeTwin(page); await next(page); await next(page);
